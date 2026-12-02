@@ -3,6 +3,7 @@ import { Location } from './Location';
 import { Palette } from '../palette';
 import { GLOW_INTENSITY, toon } from '../toon';
 import { archOpening, box, cyl, finial, mesh, onionDome } from '../architecture';
+import { createHalo } from '../effects/glowTexture';
 
 /**
  * Bibliothek mit Lichtturm. Vor der Tür steht ein Rahle (Quran-Ständer) = Interaktionspunkt.
@@ -11,6 +12,8 @@ import { archOpening, box, cyl, finial, mesh, onionDome } from '../architecture'
 export class Library extends Location {
   private glow: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private glowLevel = 0;
+  private glowTarget = 0;
+  private halo: THREE.Sprite;
 
   constructor() {
     super('library', 'Bibliothek', -17.5, 1.5, Math.PI / 2, 6.5);
@@ -21,7 +24,7 @@ export class Library extends Location {
     const turq = toon(Palette.turquoise);
 
     // --- Bibliotheksgebäude ---
-    const bx = -1.2;
+    const bx = 1.0;
     r.add(mesh(box(4.6, 3.0, 3.6), beige, bx, 1.5, 0));
     r.add(mesh(box(4.75, 0.2, 3.75), gold, bx, 2.85, 0));
     r.add(mesh(box(4.9, 0.35, 3.9), beige, bx, 3.12, 0));
@@ -69,57 +72,67 @@ export class Library extends Location {
     r.add(cushion);
 
     // --- Lichtturm ---
-    const tx = 2.4;
-    const tz = -0.4;
+    // Turm südlich der Bibliothek, damit er bei der Kamera-Blickrichtung (Norden) gut sichtbar ist
+    const tx = -2.7;
+    const tz = -0.6;
     r.add(mesh(cyl(1.8, 2.0, 0.6, 20), sand, tx, 0.3, tz));
-    r.add(mesh(cyl(1.45, 1.6, 3.2, 20), beige, tx, 2.2, tz));
-    r.add(mesh(cyl(1.52, 1.52, 0.25, 20), turq, tx, 3.8, tz));
-    r.add(mesh(cyl(1.2, 1.4, 2.8, 20), beige, tx, 5.2, tz));
-    r.add(mesh(cyl(1.27, 1.27, 0.22, 20), gold, tx, 6.6, tz));
-    r.add(mesh(cyl(1.65, 1.35, 0.3, 20), turq, tx, 6.85, tz));
-    for (const [y, a] of [[1.6, 0], [4.6, 0.6]] as const) {
+    r.add(mesh(cyl(1.45, 1.6, 2.4, 20), beige, tx, 1.8, tz));
+    r.add(mesh(cyl(1.52, 1.52, 0.25, 20), turq, tx, 3.0, tz));
+    r.add(mesh(cyl(1.2, 1.4, 2.0, 20), beige, tx, 4.0, tz));
+    r.add(mesh(cyl(1.27, 1.27, 0.22, 20), gold, tx, 5.0, tz));
+    r.add(mesh(cyl(1.65, 1.35, 0.3, 20), turq, tx, 5.25, tz));
+    for (const [y, a] of [[1.3, 0], [3.7, 0.6]] as const) {
       const w = archOpening(0.45, 0.9, Palette.gold, 0x2f3d6b, 0.1);
-      const rr = y < 3 ? 1.53 : 1.3;
+      const rr = y < 2.5 ? 1.53 : 1.3;
       w.position.set(tx + Math.sin(a) * rr, y, tz + Math.cos(a) * rr);
       w.rotation.y = a;
       r.add(w);
     }
     // Laternenraum: leuchtender Kern + Pfosten
+    const ly = 6.05;
     this.glow = new THREE.Mesh(cyl(0.9, 0.9, 1.3, 14), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    this.glow.position.set(tx, 7.65, tz);
+    this.glow.position.set(tx, ly, tz);
     this.glow.userData.dynamic = true;
     this.glow.userData.noOutline = true;
     r.add(this.glow);
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
-      r.add(mesh(box(0.1, 1.3, 0.1), gold, tx + Math.sin(a) * 0.98, 7.65, tz + Math.cos(a) * 0.98));
+      r.add(mesh(box(0.1, 1.3, 0.1), gold, tx + Math.sin(a) * 0.98, ly, tz + Math.cos(a) * 0.98));
     }
-    r.add(mesh(cyl(1.3, 1.3, 0.2, 20), gold, tx, 8.4, tz));
+    r.add(mesh(cyl(1.3, 1.3, 0.2, 20), gold, tx, ly + 0.75, tz));
     const td = onionDome(1.1, Palette.turquoise);
-    td.position.set(tx, 8.5, tz);
+    td.position.set(tx, ly + 0.85, tz);
     r.add(td);
     const tf = finial(1.0);
-    tf.position.set(tx, 8.5 + 1.42, tz);
+    tf.position.set(tx, ly + 0.85 + 1.42, tz);
     r.add(tf);
+
+    this.halo = createHalo(0xffd27a, 4);
+    this.halo.position.set(tx, ly, tz);
+    r.add(this.halo);
 
     this.addBoxCollider(bx, 0, 4.9, 3.9);
     this.addCircleCollider(tx, tz, 2.0);
     this.addCircleCollider(sx, sz, 0.45);
     this.addInteractable('quran', 'Quran lesen', sx, sz, 1.8, 2.0);
 
-    this.setGlow(0.15);
+    this.setGlow(0.15, true);
   }
 
-  /** 0 = gedimmt, 1 = strahlend hell. */
-  setGlow(level: number): void {
-    this.glowLevel = THREE.MathUtils.clamp(level, 0, 1);
-    const c = new THREE.Color(0xffd27a);
-    this.glow.material.color.copy(c).multiplyScalar(THREE.MathUtils.lerp(0.9, GLOW_INTENSITY * 1.3, this.glowLevel));
+  /** 0 = gedimmt, 1 = strahlend hell (mit Lichthof). Ändert sich weich, außer `instant`. */
+  setGlow(level: number, instant = false): void {
+    this.glowTarget = THREE.MathUtils.clamp(level, 0, 1);
+    if (instant) this.glowLevel = this.glowTarget;
   }
 
-  update(_dt: number, time: number): void {
-    // sanftes Flackern
-    const base = THREE.MathUtils.lerp(0.9, GLOW_INTENSITY * 1.3, this.glowLevel);
+  update(dt: number, time: number): void {
+    this.glowLevel = THREE.MathUtils.damp(this.glowLevel, this.glowTarget, 1.2, dt);
+    const l = this.glowLevel;
+    // unter ~0.3 nur warmes Glimmen, darüber echtes Leuchten mit Bloom
+    const base = THREE.MathUtils.lerp(0.7, GLOW_INTENSITY * 1.4, l * l);
     this.glow.material.color.setRGB(1, 0.82, 0.48).multiplyScalar(base * (1 + Math.sin(time * 3) * 0.04));
+    const haloOn = THREE.MathUtils.smoothstep(l, 0.3, 1);
+    this.halo.material.opacity = haloOn * (0.55 + Math.sin(time * 1.7) * 0.08);
+    this.halo.scale.setScalar(3 + haloOn * 5);
   }
 }

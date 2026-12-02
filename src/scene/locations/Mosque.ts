@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { Location } from './Location';
 import { Palette } from '../palette';
-import { addOutline, toon } from '../toon';
+import { addOutline, GLOW_INTENSITY, toon } from '../toon';
+import { Motes } from '../effects/Motes';
+import { createHalo } from '../effects/glowTexture';
 import { archOpening, box, cyl, finial, mesh, onionDome, starGeometry } from '../architecture';
 import { createLantern, setLanternLit } from '../props';
 import { PRAYERS } from '../../data/habits';
@@ -15,6 +17,12 @@ export class Mosque extends Location {
   readonly lanterns: THREE.Group[] = [];
   private water!: THREE.Mesh;
   private spout!: THREE.Mesh;
+  /** Effekt "alle 5 Gebete": goldener Kuppelring, Lichthof, aufsteigende Funken. */
+  readonly motes = new Motes(new THREE.Vector3(0, 0.5, -3), 9, 10, 80);
+  private ring!: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  private halo!: THREE.Sprite;
+  private allPrayers = false;
+  private celebrate = 0;
 
   constructor() {
     super('mosque', 'Moschee', 0, 0, 0, 10);
@@ -71,6 +79,14 @@ export class Mosque extends Location {
     const dome = onionDome(3.0, Palette.turquoise);
     dome.position.set(0, roofY + 1.45, hz);
     r.add(dome);
+    this.ring = new THREE.Mesh(new THREE.TorusGeometry(3.28, 0.09, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    this.ring.rotation.x = Math.PI / 2;
+    this.ring.position.set(0, roofY + 1.47, hz);
+    this.ring.userData.dynamic = true;
+    r.add(this.ring);
+    this.halo = createHalo(0xffd27a, 7);
+    this.halo.position.set(0, roofY + 5.6, hz);
+    r.add(this.halo, this.motes.points);
     const top = finial(2.2);
     top.position.set(0, roofY + 1.45 + 3.85, hz);
     r.add(top);
@@ -190,12 +206,32 @@ export class Mosque extends Location {
     this.addCircleCollider(0, cz, 2.25);
   }
 
-  setPrayerLit(index: number, lit: boolean): void {
+  /** Zustand einer Gebets-Laterne (an/aus, Staub nach verpassten Tagen). */
+  setPrayerState(index: number, lit: boolean, dust: number): void {
     const l = this.lanterns[index];
-    if (l) setLanternLit(l, lit);
+    if (l) setLanternLit(l, lit, dust);
   }
 
-  update(_dt: number, time: number): void {
+  /** Besonderer Effekt, wenn alle 5 Gebete des Tages erledigt sind. */
+  setAllPrayers(on: boolean): void {
+    if (on && !this.allPrayers) this.celebrate = 1; // kurzer Aufleucht-Moment
+    this.allPrayers = on;
+    this.motes.target = on ? 1 : 0;
+  }
+
+  update(dt: number, time: number): void {
+    this.motes.update(dt, time);
+    this.celebrate = Math.max(0, this.celebrate - dt * 0.5);
+    const on = this.allPrayers ? 1 : 0;
+    const pulse = 0.5 + 0.5 * Math.sin(time * 2);
+    this.ring.material.color
+      .set(Palette.gold)
+      .multiplyScalar(0.85 + on * (GLOW_INTENSITY * 0.6 + pulse * 0.8) + this.celebrate * 4);
+    this.halo.material.opacity = THREE.MathUtils.damp(this.halo.material.opacity, on * (0.45 + pulse * 0.15) + this.celebrate * 0.5, 3, dt);
+    if (this.allPrayers) {
+      this.lanterns.forEach((l, i) => setLanternLit(l, true, 0, 1 + 0.25 * Math.sin(time * 2.4 + i * 0.8) + this.celebrate));
+    }
+
     this.water.position.y = 0.7 + Math.sin(time * 1.5) * 0.012;
     const s = 1 + Math.sin(time * 4) * 0.08;
     this.spout.scale.set(s, 1 / s, s);

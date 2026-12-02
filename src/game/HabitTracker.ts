@@ -161,6 +161,34 @@ export class HabitTracker {
     this.save();
   }
 
+  /** Serie der Tage, an denen alle 5 Gebete erledigt wurden. */
+  prayerSetStreak(): { current: number; best: number; doneToday: boolean } {
+    const today = this.today();
+    const doneToday = this.allPrayersDone(today);
+    let day = doneToday ? today : addDays(today, -1);
+    let current = 0;
+    while (this.allPrayersDone(day)) {
+      current++;
+      day = addDays(day, -1);
+    }
+    const days = Object.keys(this.data.log).filter((d) => this.allPrayersDone(d)).sort();
+    let best = 0;
+    let run = 0;
+    let prev: DayKey | null = null;
+    for (const d of days) {
+      run = prev && diffDays(prev, d) === 1 ? run + 1 : 1;
+      best = Math.max(best, run);
+      prev = d;
+    }
+    return { current, best: Math.max(best, current), doneToday };
+  }
+
+  /** Tage seit dem letzten Abhaken (0 = heute). null = noch nie. */
+  daysSinceDone(id: string): number | null {
+    const last = this.lastDone(id);
+    return last ? diffDays(last, this.today()) : null;
+  }
+
   private lastDone(id: string): DayKey | null {
     let last: DayKey | null = null;
     for (const day of Object.keys(this.data.log)) {

@@ -82,10 +82,18 @@ export function createLantern(): THREE.Group {
   return g;
 }
 
-export function setLanternLit(lantern: THREE.Object3D, lit: boolean): void {
+const LANTERN_OFF = new THREE.Color(0x6b5a48);
+const LANTERN_DUSTY = new THREE.Color(0x3d3f4e);
+const LANTERN_ON = new THREE.Color(0xffd27a);
+
+/**
+ * Schaltet eine Laterne. `brightness` > 1 lässt sie stärker glühen (Bloom),
+ * `dust` (0..1) macht eine ausgeschaltete Laterne grauer – nach verpassten Tagen.
+ */
+export function setLanternLit(lantern: THREE.Object3D, lit: boolean, dust = 0, brightness = 1): void {
   const glow = lantern.userData.glow as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-  // Werte > 1 lösen den Bloom aus.
-  glow.material.color.set(lit ? 0xffd27a : 0x6b5a48).multiplyScalar(lit ? GLOW_INTENSITY : 1);
+  if (lit) glow.material.color.copy(LANTERN_ON).multiplyScalar(GLOW_INTENSITY * brightness);
+  else glow.material.color.copy(LANTERN_OFF).lerp(LANTERN_DUSTY, dust);
 }
 
 export function createBush(size = 0.6): THREE.Group {

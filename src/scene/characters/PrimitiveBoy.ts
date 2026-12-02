@@ -134,8 +134,12 @@ export class PrimitiveBoy implements CharacterModel {
 
   setStrength(value: number): void {
     const v = THREE.MathUtils.clamp(value, 0, 1);
-    this.torso.scale.set(1 + v * 0.25, 1, 0.85 + v * 0.2);
-    for (const arm of [this.armL, this.armR]) arm.scale.set(1 + v * 0.45, 1, 1 + v * 0.45);
+    this.torso.scale.set(1 + v * 0.4, 1 + v * 0.05, 0.85 + v * 0.3);
+    for (const arm of [this.armL, this.armR]) {
+      arm.scale.set(1 + v * 0.75, 1 + v * 0.08, 1 + v * 0.75);
+      arm.position.x = Math.sign(arm.position.x) * (0.31 + v * 0.12); // breitere Schultern
+    }
+    for (const leg of [this.legL, this.legR]) leg.scale.set(1 + v * 0.25, 1, 1 + v * 0.25);
   }
 
   update(dt: number, speed: number): void {

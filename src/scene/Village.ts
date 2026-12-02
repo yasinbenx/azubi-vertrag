@@ -10,6 +10,8 @@ import { Mosque } from './locations/Mosque';
 import { Library } from './locations/Library';
 import { Gym } from './locations/Gym';
 import { Oasis } from './locations/Oasis';
+import { Memorial } from './locations/Memorial';
+import type { WorldVisuals } from '../game/WorldProgress';
 import type { Collider } from '../game/Collision';
 import type { Area, Interactable } from '../game/InteractionSystem';
 
@@ -27,7 +29,8 @@ export class Village {
   readonly library = new Library();
   readonly gym = new Gym();
   readonly oasis = new Oasis();
-  readonly locations: Location[] = [this.mosque, this.library, this.gym, this.oasis];
+  readonly memorial = new Memorial();
+  readonly locations: Location[] = [this.mosque, this.library, this.gym, this.oasis, this.memorial];
   readonly colliders: Collider[] = [];
   readonly interactables: Interactable[] = [];
   readonly areas: Area[] = [];
@@ -50,6 +53,16 @@ export class Village {
 
     scene.add(this.root);
     scene.add(bakeStatic(this.root, 0.03));
+  }
+
+  /** Überträgt den Fortschritt auf die Welt. `instant` = ohne Überblendung (beim Start). */
+  applyVisuals(v: WorldVisuals, instant = false): void {
+    this.mosque.setAllPrayers(v.allPrayers);
+    v.prayers.forEach((p, i) => this.mosque.setPrayerState(i, p.lit, p.dust));
+    this.library.setGlow(v.towerGlow, instant);
+    this.oasis.setBloom(v.bloom, instant);
+    this.oasis.setWilt(v.wilt);
+    this.memorial.setRecords(v.records, instant);
   }
 
   update(dt: number, time: number): void {
@@ -107,7 +120,7 @@ export class Village {
     const rand = mulberry32(7);
     // Freiflächen, auf denen keine Deko stehen soll
     const keepOut: Array<[number, number, number]> = [
-      [0, -7, 11.5], [0, 1.5, 11], [-17.5, 1.5, 5.5], [18, 1.5, 5.5], [0, 19.5, 7],
+      [0, -7, 11.5], [0, 1.5, 11], [-12.8, -5.6, 4], [-17.5, 1.5, 5.5], [18, 1.5, 5.5], [0, 19.5, 7],
       [-14, -12.5, 3], [14.5, -13, 3], [-13.5, 12.5, 3], [13.8, 12.8, 3], [-21.5, -7.5, 3], [21.5, -7.5, 3],
     ];
     const free = (x: number, z: number, pad: number) => keepOut.every(([kx, kz, kr]) => Math.hypot(x - kx, z - kz) > kr + pad);

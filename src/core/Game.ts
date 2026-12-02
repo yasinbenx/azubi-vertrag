@@ -17,7 +17,7 @@ import { HabitDialogs } from '../ui/HabitDialogs';
 import { HabitTracker } from '../game/HabitTracker';
 import { Store } from '../data/Store';
 import { dayKey } from '../data/dates';
-import { PRAYERS } from '../data/habits';
+import { computeVisuals } from '../game/WorldProgress';
 
 /** Verdrahtet Szene, Eingabe, Spiellogik und UI und betreibt die Render-Schleife. */
 export class Game {
@@ -60,7 +60,7 @@ export class Game {
     this.dialogs = new HabitDialogs(this.tracker, this.panel, this.hud);
     this.todayBar = new TodayBar(this.hud.topEl, () => this.dialogs.openToday());
     this.tracker.onChange(() => this.syncFromTracker());
-    this.syncFromTracker();
+    this.syncFromTracker(true);
 
     // Tagesreset um Mitternacht (lokale Zeit): regelmäßig und beim Zurückkehren in die App prüfen
     window.setInterval(() => this.tracker.tickDay(), 15_000);
@@ -93,11 +93,20 @@ export class Game {
   }
 
   /** Überträgt den Datenstand auf HUD und Welt. */
-  private syncFromTracker(): void {
+  private strength = 0;
+  private strengthTarget = 0;
+
+  private syncFromTracker(instant = false): void {
     const lvl = this.tracker.level();
     this.hud.setLevel(lvl.level, lvl.xpInLevel / lvl.xpNeeded);
     this.todayBar.render(this.tracker);
-    PRAYERS.forEach((p, i) => this.village.mosque.setPrayerLit(i, this.tracker.isDone(p.id)));
+    const visuals = computeVisuals(this.tracker);
+    this.village.applyVisuals(visuals, instant);
+    this.strengthTarget = visuals.strength;
+    if (instant) {
+      this.strength = visuals.strength;
+      this.character.setStrength?.(this.strength);
+    }
     this.updatePrompt();
   }
 
@@ -131,6 +140,10 @@ export class Game {
     if (enteredArea) this.hud.showBanner(enteredArea.name);
 
     this.village.update(dt, time);
+    if (Math.abs(this.strength - this.strengthTarget) > 0.001) {
+      this.strength = THREE.MathUtils.damp(this.strength, this.strengthTarget, 1, dt);
+      this.character.setStrength?.(this.strength);
+    }
     this.marker.update(dt, time);
     this.rig.update(dt, this.player.position, this.player.velocity);
     this.world.follow(this.player.position);

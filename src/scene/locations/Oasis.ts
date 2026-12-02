@@ -14,6 +14,9 @@ export class Oasis extends Location {
   private flowers: THREE.Group[] = [];
   private lilies: THREE.Mesh[] = [];
   private bloom = 0;
+  private bloomTarget = 0;
+  private wilt = 0;
+  private wiltTarget = 0;
 
   constructor() {
     super('oasis', 'Oase', 0, 19.5, Math.PI, 7);
@@ -58,7 +61,6 @@ export class Oasis extends Location {
     // Blumenbeete links und rechts vom Weg
     const soil = toon(0x9b6b4a);
     const petals = [0xf6a5c0, Palette.white, Palette.gold, 0xc7a6ef, 0xf5b38a];
-    const stemMat = toon(Palette.grassDark);
     for (const side of [-1, 1]) {
       const bx = side * 3.9;
       const bz = 2.6;
@@ -69,33 +71,15 @@ export class Oasis extends Location {
       for (let i = 0; i < 12; i++) {
         const a = rand() * Math.PI * 2;
         const d = Math.sqrt(rand()) * 1.2;
-        const flower = new THREE.Group();
-        flower.position.set(bx + Math.cos(a) * d, 0.18, bz + Math.sin(a) * d * 0.65);
-        flower.userData.dynamic = true;
-        const stemH = 0.3 + rand() * 0.25;
-        const stem = new THREE.Mesh(cyl(0.025, 0.03, stemH, 5), stemMat);
-        stem.position.y = stemH / 2;
-        stem.userData.noOutline = true;
-        const head = new THREE.Group();
-        head.position.y = stemH;
-        const petalMat = toon(petals[Math.floor(rand() * petals.length)]);
-        for (let k = 0; k < 5; k++) {
-          const pa = (k / 5) * Math.PI * 2;
-          const petal = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), petalMat);
-          petal.position.set(Math.cos(pa) * 0.07, 0, Math.sin(pa) * 0.07);
-          petal.scale.y = 0.5;
-          head.add(petal);
-        }
-        const center = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), toon(Palette.goldDeep));
-        center.position.y = 0.02;
-        head.add(center);
-        flower.add(stem, head);
-        flower.userData.head = head;
-        flower.userData.order = rand();
-        addOutline(head, 0.015);
-        this.flowers.push(flower);
-        r.add(flower);
+        this.addFlower(bx + Math.cos(a) * d, 0.18, bz + Math.sin(a) * d * 0.65, petals[Math.floor(rand() * petals.length)], rand);
       }
+    }
+    // Blumen rund um den Teich (zwischen den Steinen) – erscheinen erst bei stärkerer Blüte
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2 + 0.12;
+      if (Math.abs(a - Math.PI / 2) < 0.4) continue; // Zugang zum Teich freihalten
+      const d = 3.55 + rand() * 0.5;
+      this.addFlower(Math.cos(a) * d, 0, pz + Math.sin(a) * d, petals[i % petals.length], rand, 0.5 + rand() * 0.5);
     }
     this.flowers.sort((a, b) => a.userData.order - b.userData.order);
 
@@ -121,23 +105,65 @@ export class Oasis extends Location {
     this.addBoxCollider(-4.2, -0.4, 1.7, 0.6);
 
     this.addInteractable('oasis', 'Oase pflegen', 0, 3.3, 1.8, 1.6);
-    this.setBloom(0.35);
+    this.setBloom(0.1, true);
   }
 
-  /** 0 = karge Knospen, 1 = voll erblüht. */
-  setBloom(level: number): void {
-    this.bloom = THREE.MathUtils.clamp(level, 0, 1);
+  private addFlower(x: number, y: number, z: number, color: number, rand: () => number, order = rand()): void {
+    const stemMat = toon(Palette.grassDark);
+    const flower = new THREE.Group();
+    flower.position.set(x, y, z);
+    flower.userData.dynamic = true;
+    const stemH = 0.3 + rand() * 0.25;
+    const stem = new THREE.Mesh(cyl(0.025, 0.03, stemH, 5), stemMat);
+    stem.position.y = stemH / 2;
+    stem.userData.noOutline = true;
+    const head = new THREE.Group();
+    head.position.y = stemH;
+    const petalMat = toon(color);
+    for (let k = 0; k < 5; k++) {
+      const pa = (k / 5) * Math.PI * 2;
+      const petal = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), petalMat);
+      petal.position.set(Math.cos(pa) * 0.07, 0, Math.sin(pa) * 0.07);
+      petal.scale.y = 0.5;
+      head.add(petal);
+    }
+    const center = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), toon(Palette.goldDeep));
+    center.position.y = 0.02;
+    head.add(center);
+    flower.add(stem, head);
+    flower.userData.head = head;
+    flower.userData.order = order;
+    addOutline(head, 0.015);
+    this.flowers.push(flower);
+    this.root.add(flower);
+  }
+
+  /** 0 = karge Knospen, 1 = voll erblüht. Ändert sich weich, außer `instant`. */
+  setBloom(level: number, instant = false): void {
+    this.bloomTarget = THREE.MathUtils.clamp(level, 0, 1);
+    if (instant) this.bloom = this.bloomTarget;
+  }
+
+  /** 0 = frisch, 1 = Köpfe hängen (lange nicht gepflegt). */
+  setWilt(level: number): void {
+    this.wiltTarget = THREE.MathUtils.clamp(level, 0, 1);
+  }
+
+  update(dt: number, time: number): void {
+    this.bloom = THREE.MathUtils.damp(this.bloom, this.bloomTarget, 0.8, dt);
+    this.wilt = THREE.MathUtils.damp(this.wilt, this.wiltTarget, 0.8, dt);
     const n = this.flowers.length;
-    this.flowers.forEach((f, i) => {
-      const t = THREE.MathUtils.clamp(this.bloom * n - i, 0, 1);
-      f.visible = t > 0 || i < 3; // ein paar Knospen sind immer da
-      const head = f.userData.head as THREE.Group;
-      head.scale.setScalar(Math.max(0.35, t));
+    this.lilies.forEach((l, i) => {
+      l.rotation.z = Math.sin(time * 0.3 + i) * 0.3;
+      l.visible = i < 2 + Math.round(this.bloom * (this.lilies.length - 2));
     });
-  }
-
-  update(_dt: number, time: number): void {
-    this.lilies.forEach((l, i) => (l.rotation.z = Math.sin(time * 0.3 + i) * 0.3));
-    this.flowers.forEach((f, i) => (f.rotation.z = Math.sin(time * 1.2 + i) * 0.05));
+    this.flowers.forEach((f, i) => {
+      const t = THREE.MathUtils.clamp(this.bloom * n * 1.05 - i, 0, 1);
+      f.visible = t > 0 || i < 4; // ein paar Knospen sind immer da
+      const head = f.userData.head as THREE.Group;
+      head.scale.setScalar(Math.max(0.35, t) * (1 - this.wilt * 0.3));
+      head.rotation.x = this.wilt * 1.3; // Köpfe hängen lassen
+      f.rotation.z = Math.sin(time * 1.2 + i) * 0.05 * (1 - this.wilt);
+    });
   }
 }

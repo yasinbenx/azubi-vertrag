@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import type { Collider } from '../../game/Collision';
 import type { Area, Interactable } from '../../game/InteractionSystem';
-import type { LocationId } from '../../data/habits';
 
 /**
  * Basisklasse für einen Ort im Dorf. Der Ort wird in lokalen Koordinaten gebaut
@@ -14,7 +13,7 @@ export abstract class Location {
   readonly interactables: Interactable[] = [];
   readonly area: Area;
 
-  constructor(readonly id: LocationId, readonly name: string, x: number, z: number, rotationY: number, areaRadius: number) {
+  constructor(readonly id: string, readonly name: string, x: number, z: number, rotationY: number, areaRadius: number) {
     this.root.name = id;
     this.root.position.set(x, 0, z);
     this.root.rotation.y = rotationY;

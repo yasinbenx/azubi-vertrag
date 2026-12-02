@@ -34,7 +34,7 @@ src/
 1. ✅ Projekt-Setup, Szene, Toon-Look, Charakter läuft mit Joystick
 2. ✅ Dorf mit den 4 Orten
 3. ✅ Abhaken-Logik, localStorage, Tagesreset, Serien
-4. Weltveränderung durch Fortschritt
+4. ✅ Weltveränderung durch Fortschritt
 5. Gebetszeiten und Tag-Nacht-Zyklus
 6. Belohnungen, Sounds, Partikel, PWA, Feinschliff
 
@@ -43,6 +43,14 @@ src/
 - Oase: Serie = Tage seit dem letzten Neubeginn (Nicht-Reinschauen bricht sie nicht); „Heute geschafft“ gibt XP
 - XP: Gebet 10, Quran/Training/Oase 15, + Serienbonus (max. +10), + 25 Bonus für alle 5 Gebete
 - Tageswechsel um Mitternacht lokaler Zeit; der Rekord jeder Gewohnheit bleibt immer erhalten
+
+## Wie sich die Welt verändert (`src/game/WorldProgress.ts`)
+- Laternen leuchten für erledigte Gebete; verpasste Gebete machen sie staubig-grau
+- Alle 5 Gebete: goldener Kuppelring, Lichthof und aufsteigende Lichtfunken
+- Lichtturm: heller mit der Quran-Serie (Lichthof ab mittlerer Serie), dimmt bei Pausen
+- Oase: blüht mit der Serie auf; lange nicht gepflegt → Blumen hängen; nach Neubeginn bleibt ein Rest
+- Charakter: kräftiger mit jeder Trainingseinheit (Pausen nehmen nur wenig weg)
+- Denkmal der Rekorde: ein Stein pro Gewohnheit wächst mit dem Rekord; Verzierungen ab 7/30/100 Tagen
 
 ## Neue Gewohnheit / neuen Ort hinzufügen
 1. Eintrag in `src/data/habits.ts`
