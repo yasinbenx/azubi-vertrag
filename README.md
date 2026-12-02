@@ -6,6 +6,7 @@ Gemütliches 3D-Browserspiel (Vite + TypeScript + Three.js), das gleichzeitig ei
 npm install
 npm run dev      # Dev-Server (auch im LAN erreichbar → am Handy testen)
 npm run build    # Produktions-Build nach dist/
+npm test         # Tests der Spiellogik (Serien, Tageswechsel, XP)
 ```
 
 ## Struktur
@@ -18,8 +19,10 @@ src/
     locations/   Die Orte: Mosque, Library, Gym, Oasis (Basisklasse Location)
     bake.ts      fasst statische Geometrie zusammen (wenige Draw-Calls fürs Handy)
   input/     Tastatur + Zusammenführung mit Touch-Joystick
-  game/      Spiellogik: Spielersteuerung, Kollision, Interaktionspunkte
-  data/      habits.ts = Liste der Gewohnheiten; Speicherung (localStorage) ab Meilenstein 3
+  game/      Spiellogik: HabitTracker (Abhaken, Serien, XP, Tagesreset), Level, Spielersteuerung,
+             Kollision, Interaktionspunkte
+  data/      habits.ts = Liste der Gewohnheiten, dates.ts (lokale Kalendertage),
+             SaveData/Store = Spielstand in localStorage
   ui/        HUD, Joystick, Dialoge
 ```
 
@@ -30,10 +33,16 @@ src/
 ## Meilensteine
 1. ✅ Projekt-Setup, Szene, Toon-Look, Charakter läuft mit Joystick
 2. ✅ Dorf mit den 4 Orten
-3. Abhaken-Logik, localStorage, Tagesreset, Serien
+3. ✅ Abhaken-Logik, localStorage, Tagesreset, Serien
 4. Weltveränderung durch Fortschritt
 5. Gebetszeiten und Tag-Nacht-Zyklus
 6. Belohnungen, Sounds, Partikel, PWA, Feinschliff
+
+## Regeln
+- Gebete, Quran, Training: ein Tipp hakt ab; nochmal tippen → Karte mit Serie und „Rückgängig“
+- Oase: Serie = Tage seit dem letzten Neubeginn (Nicht-Reinschauen bricht sie nicht); „Heute geschafft“ gibt XP
+- XP: Gebet 10, Quran/Training/Oase 15, + Serienbonus (max. +10), + 25 Bonus für alle 5 Gebete
+- Tageswechsel um Mitternacht lokaler Zeit; der Rekord jeder Gewohnheit bleibt immer erhalten
 
 ## Neue Gewohnheit / neuen Ort hinzufügen
 1. Eintrag in `src/data/habits.ts`

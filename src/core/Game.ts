@@ -9,8 +9,15 @@ import { PrimitiveBoy } from '../scene/characters/PrimitiveBoy';
 import type { CharacterModel } from '../scene/characters/CharacterModel';
 import { Input } from '../input/Input';
 import { PlayerController } from '../game/PlayerController';
-import { InteractionSystem, type Interactable } from '../game/InteractionSystem';
+import { InteractionSystem } from '../game/InteractionSystem';
 import { Hud } from '../ui/Hud';
+import { Panel } from '../ui/Panel';
+import { TodayBar } from '../ui/TodayBar';
+import { HabitDialogs } from '../ui/HabitDialogs';
+import { HabitTracker } from '../game/HabitTracker';
+import { Store } from '../data/Store';
+import { dayKey } from '../data/dates';
+import { PRAYERS } from '../data/habits';
 
 /** Verdrahtet Szene, Eingabe, Spiellogik und UI und betreibt die Render-Schleife. */
 export class Game {
@@ -26,6 +33,11 @@ export class Game {
   private hud: Hud;
   private interactions: InteractionSystem;
   private marker = new InteractionMarker();
+  private store = new Store();
+  readonly tracker: HabitTracker;
+  private panel: Panel;
+  private todayBar: TodayBar;
+  private dialogs: HabitDialogs;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.world = new World(this.quality);
@@ -41,7 +53,20 @@ export class Game {
 
     this.input = new Input(uiRoot);
     this.hud = new Hud(uiRoot);
-    this.hud.setLevel(1, 0.15);
+    this.panel = new Panel(uiRoot);
+
+    // --- Daten & Spiellogik ---
+    this.tracker = new HabitTracker(this.store.load(dayKey(new Date())), (d) => this.store.save(d));
+    this.dialogs = new HabitDialogs(this.tracker, this.panel, this.hud);
+    this.todayBar = new TodayBar(this.hud.topEl, () => this.dialogs.openToday());
+    this.tracker.onChange(() => this.syncFromTracker());
+    this.syncFromTracker();
+
+    // Tagesreset um Mitternacht (lokale Zeit): regelmäßig und beim Zurückkehren in die App prüfen
+    window.setInterval(() => this.tracker.tickDay(), 15_000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) this.tracker.tickDay();
+    });
     this.hud.interactButton.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       this.input.fireInteract();
@@ -55,17 +80,30 @@ export class Game {
   }
 
   private interact(): void {
+    if (this.panel.isOpen) {
+      this.panel.activatePrimary();
+      return;
+    }
     const target = this.interactions.current;
     if (!target) {
       this.hud.toast('Lauf zu einem leuchtenden ✦, um etwas abzuhaken');
       return;
     }
-    this.onHabitInteract(target);
+    this.dialogs.interact(target.id);
   }
 
-  /** Platzhalter – in Meilenstein 3 wird hier abgehakt, gespeichert und belohnt. */
-  private onHabitInteract(target: Interactable): void {
-    this.hud.toast(`${target.label} – Abhaken kommt in Meilenstein 3 ✨`);
+  /** Überträgt den Datenstand auf HUD und Welt. */
+  private syncFromTracker(): void {
+    const lvl = this.tracker.level();
+    this.hud.setLevel(lvl.level, lvl.xpInLevel / lvl.xpNeeded);
+    this.todayBar.render(this.tracker);
+    PRAYERS.forEach((p, i) => this.village.mosque.setPrayerLit(i, this.tracker.isDone(p.id)));
+    this.updatePrompt();
+  }
+
+  private updatePrompt(): void {
+    const t = this.interactions.current;
+    this.hud.setPrompt(t ? `${t.label}${this.tracker.isDone(t.id) ? ' ✓' : ''}` : null);
   }
 
   private onResize = () => {
@@ -87,9 +125,10 @@ export class Game {
     if (targetChanged) {
       const t = this.interactions.current;
       this.marker.setTarget(t?.position ?? null, t?.markerHeight);
-      this.hud.setPrompt(t?.label ?? null);
+      this.updatePrompt();
+      if (!t) this.panel.close(); // weggelaufen → Karte schließen
     }
-    if (enteredArea) this.hud.showArea(enteredArea.name);
+    if (enteredArea) this.hud.showBanner(enteredArea.name);
 
     this.village.update(dt, time);
     this.marker.update(dt, time);

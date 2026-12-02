@@ -10,10 +10,13 @@ export class Hud {
   private areaEl: HTMLElement;
   private areaTimer = 0;
   readonly interactButton: HTMLButtonElement;
+  /** Container oben links (Level + Tagesübersicht). */
+  readonly topEl: HTMLElement;
 
   constructor(root: HTMLElement) {
     const top = document.createElement('div');
     top.className = 'hud-top';
+    this.topEl = top;
     top.innerHTML = `
       <div class="hud-card">
         <div class="hud-level">Lv <span>1</span></div>
@@ -52,6 +55,7 @@ export class Hud {
 
   setLevel(level: number, xpFraction: number): void {
     this.levelEl.textContent = String(level);
+    this.levelEl.parentElement!.title = `Level ${level}`;
     this.xpFill.style.width = `${Math.round(Math.max(0, Math.min(1, xpFraction)) * 100)}%`;
   }
 
@@ -67,8 +71,8 @@ export class Hud {
     }
   }
 
-  /** Großes, sanft ein- und ausblendendes Orts-Banner. */
-  showArea(name: string): void {
+  /** Großes, sanft ein- und ausblendendes Banner (Ortsname, Level-Up …). */
+  showBanner(name: string): void {
     this.areaEl.textContent = name;
     this.areaEl.classList.remove('show');
     void this.areaEl.offsetWidth; // Animation neu starten

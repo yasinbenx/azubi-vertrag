@@ -65,7 +65,7 @@ body:not(.touch) .joy-zone { display: none; }
 
 /* Toast */
 .toast {
-  position: absolute; left: 50%; top: calc(70px + var(--safe-top)); transform: translate(-50%, -10px);
+  position: absolute; left: 50%; top: calc(118px + var(--safe-top)); transform: translate(-50%, -10px);
   max-width: min(90vw, 420px); padding: 10px 16px; border-radius: 16px; text-align: center;
   background: rgba(29, 43, 79, 0.88); color: var(--beige); font-weight: 700; font-size: 14px;
   opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none !important;
@@ -111,3 +111,61 @@ body:not(.touch) .joy-zone { display: none; }
   20%, 70% { opacity: 1; transform: translate(-50%, 0); }
   100% { opacity: 0; transform: translate(-50%, -6px); }
 }
+
+/* Tagesübersicht */
+.hud-top { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.today-bar {
+  pointer-events: auto !important; display: flex; gap: 4px; padding: 5px 7px; cursor: pointer;
+  background: rgba(255, 249, 239, 0.78); border: 2px solid var(--ink); border-radius: 14px;
+  box-shadow: 0 2px 0 rgba(43, 34, 56, 0.2); font: inherit;
+}
+.chip {
+  width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center;
+  font-size: 12px; font-weight: 900; color: rgba(43, 34, 56, 0.45);
+  background: #ece0c9; border: 1.5px solid rgba(43, 34, 56, 0.25); filter: grayscale(0.8); opacity: 0.75;
+  transition: all 0.3s;
+}
+.chip.prayer { border-radius: 8px; }
+.chip.done {
+  color: var(--ink); background: radial-gradient(circle at 35% 30%, #fff1c4, var(--gold));
+  border-color: var(--ink); filter: none; opacity: 1;
+}
+.chip.daily.done, .chip.abstinence.done { background: radial-gradient(circle at 35% 30%, #d8fff8, var(--turquoise)); }
+
+/* Karte (Bottom-Sheet) */
+.panel {
+  position: absolute; left: 50%; bottom: calc(16px + var(--safe-bottom));
+  width: min(92vw, 380px); max-height: 70vh; overflow: auto; padding: 16px 18px 14px;
+  background: #fff9ef; border: 3px solid var(--ink); border-radius: 22px;
+  box-shadow: 0 6px 0 rgba(43, 34, 56, 0.3), 0 12px 40px rgba(29, 43, 79, 0.35);
+  transform: translate(-50%, 130%); transition: transform 0.28s cubic-bezier(.2, .9, .3, 1.2); z-index: 10;
+}
+.panel.open { transform: translate(-50%, 0); }
+.panel-close {
+  position: absolute; top: 10px; right: 12px; width: 30px; height: 30px; border-radius: 50%;
+  border: 2px solid var(--ink); background: var(--beige); font-weight: 900; cursor: pointer; color: var(--ink);
+}
+.panel-title { font-size: 21px; font-weight: 900; margin-bottom: 6px; padding-right: 36px; }
+.panel-body p { margin: 6px 0; font-size: 15px; line-height: 1.4; }
+.panel-body .soft { color: rgba(43, 34, 56, 0.65); font-size: 13px; }
+.panel-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.pbtn {
+  flex: 1 1 auto; min-height: 46px; padding: 0 16px; border-radius: 14px; border: 2.5px solid var(--ink);
+  font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; color: var(--ink);
+  box-shadow: 0 3px 0 rgba(43, 34, 56, 0.3);
+}
+.pbtn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(43, 34, 56, 0.3); }
+.pbtn.primary { background: linear-gradient(180deg, #ffe39f, var(--gold)); }
+.pbtn.ghost { background: #f1e7d4; flex-grow: 0; }
+.pbtn.danger { background: #f3b6a2; }
+.stats { display: flex; gap: 8px; margin-top: 10px; }
+.stats > div { flex: 1; background: #f3e9d6; border-radius: 12px; padding: 8px 4px; text-align: center; }
+.stats b { display: block; font-size: 18px; }
+.stats span { font-size: 11px; color: rgba(43, 34, 56, 0.65); font-weight: 700; }
+.big-number { font-size: 34px; font-weight: 900; color: var(--turquoise-dark, #2e8f8a); margin: 4px 0; }
+.habit-list { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.habit-list li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 12px; background: #f6eedf; }
+.habit-list li.done { background: #eaf6ef; }
+.habit-list .name { font-weight: 800; flex: 1; }
+.habit-list .sub { font-size: 12px; color: rgba(43, 34, 56, 0.65); font-weight: 700; }
+.habit-list .mark { width: 18px; font-weight: 900; color: #2e8f8a; }
