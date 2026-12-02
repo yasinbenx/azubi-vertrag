@@ -1,14 +1,17 @@
 import * as THREE from 'three';
 import type { CharacterModel } from '../scene/characters/CharacterModel';
+import { resolveCollisions, type Collider } from './Collision';
 
 /** Bewegt den Charakter anhand der Eingabe (relativ zur Kamera), dreht ihn weich in Laufrichtung. */
 export class PlayerController {
   readonly position = new THREE.Vector3();
   private heading = 0;
-  private velocity = new THREE.Vector3();
+  readonly velocity = new THREE.Vector3();
   readonly maxSpeed = 4.2;
 
-  constructor(private model: CharacterModel, private bounds: { radius: number }) {}
+  readonly radius = 0.38;
+
+  constructor(private model: CharacterModel, private bounds: { radius: number }, private colliders: readonly Collider[] = []) {}
 
   update(dt: number, move: { x: number; y: number }, cameraYaw: number): void {
     // Bildschirm-Achse -> Welt (Kamera schaut Richtung -Z bei yaw 0)
@@ -27,6 +30,7 @@ export class PlayerController {
     // Weiche Begrenzung auf die Dorffläche
     const r = Math.hypot(this.position.x, this.position.z);
     if (r > this.bounds.radius) this.position.multiplyScalar(this.bounds.radius / r);
+    resolveCollisions(this.position, this.radius, this.colliders);
 
     const speed = Math.hypot(this.velocity.x, this.velocity.z);
     if (speed > 0.15) {

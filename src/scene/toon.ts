@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Palette } from './palette';
 
 /**
@@ -72,9 +73,28 @@ function getOutlineMaterial(thickness: number): THREE.MeshBasicMaterial {
   return mat;
 }
 
+const outlineGeometries = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+
+/**
+ * Outline-Geometrie mit geglätteten Normalen: Ecken (z.B. bei Boxen) bekommen gemittelte
+ * Normalen, sodass die aufgeblasene Hülle keine Lücken an Kanten hat.
+ */
+function getOutlineGeometry(source: THREE.BufferGeometry): THREE.BufferGeometry {
+  const cached = outlineGeometries.get(source);
+  if (cached) return cached;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', source.getAttribute('position'));
+  if (source.index) g.setIndex(source.index);
+  const merged = mergeVertices(g, 1e-3);
+  merged.computeVertexNormals();
+  outlineGeometries.set(source, merged);
+  return merged;
+}
+
 /**
  * Fügt allen Meshes eines Objekts eine Outline hinzu.
  * Die Dicke wird durch die Welt-Skalierung geteilt, damit Linien überall ähnlich breit wirken.
+ * Meshes mit `userData.noOutline` (z.B. flache Deko) werden übersprungen.
  */
 export function addOutline(root: THREE.Object3D, thickness = 0.035): void {
   root.updateWorldMatrix(true, true);
@@ -86,7 +106,7 @@ export function addOutline(root: THREE.Object3D, thickness = 0.035): void {
   for (const mesh of targets) {
     mesh.getWorldScale(scale);
     const s = Math.max(1e-3, (scale.x + scale.y + scale.z) / 3);
-    const outline = new THREE.Mesh(mesh.geometry, getOutlineMaterial(thickness / s));
+    const outline = new THREE.Mesh(getOutlineGeometry(mesh.geometry), getOutlineMaterial(thickness / s));
     outline.userData.isOutline = true;
     outline.castShadow = false;
     outline.receiveShadow = false;

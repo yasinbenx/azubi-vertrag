@@ -74,6 +74,7 @@ export function createLantern(): THREE.Group {
   const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.17, 0.44, 6), glowMat);
   glow.position.y = 1.85;
   glow.userData.noOutline = true;
+  glow.userData.dynamic = true; // bleibt beim Zusammenfassen separat (Leuchten umschaltbar)
   g.add(pole, base, cap, frame, roof, finial, glow);
   g.userData.glow = glow;
   setShadows(g, true, false);

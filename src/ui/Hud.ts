@@ -6,6 +6,9 @@ export class Hud {
   private xpFill: HTMLElement;
   private toastEl: HTMLElement;
   private toastTimer = 0;
+  private promptEl: HTMLElement;
+  private areaEl: HTMLElement;
+  private areaTimer = 0;
   readonly interactButton: HTMLButtonElement;
 
   constructor(root: HTMLElement) {
@@ -27,6 +30,14 @@ export class Hud {
     if (!isTouch) this.interactButton.classList.add('desktop');
     root.appendChild(this.interactButton);
 
+    this.promptEl = document.createElement('div');
+    this.promptEl.className = isTouch ? 'prompt touch' : 'prompt';
+    root.appendChild(this.promptEl);
+
+    this.areaEl = document.createElement('div');
+    this.areaEl.className = 'area-banner';
+    root.appendChild(this.areaEl);
+
     this.toastEl = document.createElement('div');
     this.toastEl.className = 'toast';
     root.appendChild(this.toastEl);
@@ -44,10 +55,36 @@ export class Hud {
     this.xpFill.style.width = `${Math.round(Math.max(0, Math.min(1, xpFraction)) * 100)}%`;
   }
 
+  /** Zeigt, was man am aktuellen Punkt tun kann (null = nichts in Reichweite). */
+  setPrompt(text: string | null): void {
+    if (text) {
+      this.promptEl.innerHTML = isTouch ? escapeHtml(text) : `<kbd>E</kbd> ${escapeHtml(text)}`;
+      this.promptEl.classList.add('show');
+      this.interactButton.classList.add('ready');
+    } else {
+      this.promptEl.classList.remove('show');
+      this.interactButton.classList.remove('ready');
+    }
+  }
+
+  /** Großes, sanft ein- und ausblendendes Orts-Banner. */
+  showArea(name: string): void {
+    this.areaEl.textContent = name;
+    this.areaEl.classList.remove('show');
+    void this.areaEl.offsetWidth; // Animation neu starten
+    this.areaEl.classList.add('show');
+    clearTimeout(this.areaTimer);
+    this.areaTimer = window.setTimeout(() => this.areaEl.classList.remove('show'), 1800);
+  }
+
   toast(text: string, ms = 2200): void {
     this.toastEl.textContent = text;
     this.toastEl.classList.add('show');
     clearTimeout(this.toastTimer);
     this.toastTimer = window.setTimeout(() => this.toastEl.classList.remove('show'), ms);
   }
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
