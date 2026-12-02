@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Palette } from '../palette';
 import { addOutline, setShadows, toon } from '../toon';
-import type { CharacterModel } from './CharacterModel';
+import type { CharacterModel, Outfit } from './CharacterModel';
 
 /** Süßer Low-Poly-Junge aus Grundformen (Chibi-Proportionen: großer Kopf, kleiner Körper). */
 export class PrimitiveBoy implements CharacterModel {
@@ -19,6 +19,9 @@ export class PrimitiveBoy implements CharacterModel {
   private time = 0;
   private blinkTimer = 2;
   private eyes: THREE.Mesh[] = [];
+  private outfit: Partial<Record<keyof Outfit, THREE.Object3D>> = {};
+  private cape: THREE.Group | null = null;
+  private speed = 0;
 
   constructor() {
     const skin = toon(Palette.skin);
@@ -132,6 +135,47 @@ export class PrimitiveBoy implements CharacterModel {
     addOutline(this.object, 0.028);
   }
 
+  setOutfit(o: Outfit): void {
+    const make = (key: keyof Outfit, build: () => THREE.Object3D, parent: THREE.Object3D) => {
+      if (o[key] && !this.outfit[key]) {
+        const obj = build();
+        setShadows(obj, true, false);
+        addOutline(obj, 0.022);
+        parent.add(obj);
+        this.outfit[key] = obj;
+      }
+      if (this.outfit[key]) this.outfit[key]!.visible = o[key];
+    };
+    make('headband', () => {
+      const g = new THREE.Group();
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.045, 6, 24), toon(0xd9433f));
+      band.rotation.x = Math.PI / 2 - 0.25;
+      band.position.y = 0.12;
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.03), toon(0xd9433f));
+      tail.position.set(0.08, 0.02, -0.36);
+      tail.rotation.z = 0.4;
+      g.add(band, tail);
+      return g;
+    }, this.head);
+    make('vest', () => {
+      // Hängt am Oberkörper und wächst so mit der Kraft mit. θ=0 zeigt nach +Z: die Öffnung liegt vorn.
+      const geo = new THREE.CylinderGeometry(0.262, 0.27, 0.4, 16, 1, true, 0.5, Math.PI * 2 - 1.0);
+      const v = new THREE.Mesh(geo, toon(Palette.goldDeep, { side: THREE.DoubleSide }));
+      v.position.y = 0.02;
+      return v;
+    }, this.torso);
+    make('cape', () => {
+      this.cape = new THREE.Group();
+      this.cape.position.set(0, 0.52, -0.2);
+      const geo = new THREE.PlaneGeometry(0.62, 0.7, 1, 4);
+      geo.translate(0, -0.35, 0);
+      const c = new THREE.Mesh(geo, toon(Palette.turquoiseDark, { side: THREE.DoubleSide }));
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.05, 0.03), toon(Palette.gold));
+      this.cape.add(c, trim);
+      return this.cape;
+    }, this.body);
+  }
+
   setStrength(value: number): void {
     const v = THREE.MathUtils.clamp(value, 0, 1);
     this.torso.scale.set(1 + v * 0.4, 1 + v * 0.05, 0.85 + v * 0.3);
@@ -144,6 +188,8 @@ export class PrimitiveBoy implements CharacterModel {
 
   update(dt: number, speed: number): void {
     this.time += dt;
+    this.speed = speed;
+    if (this.cape) this.cape.rotation.x = 0.12 + this.speed * 0.55 + Math.sin(this.time * 6) * 0.05 * this.speed;
     this.blend = THREE.MathUtils.damp(this.blend, speed > 0.05 ? 1 : 0, 10, dt);
     this.phase += dt * (4 + speed * 7);
 

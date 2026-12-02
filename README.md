@@ -36,7 +36,7 @@ src/
 3. ✅ Abhaken-Logik, localStorage, Tagesreset, Serien
 4. ✅ Weltveränderung durch Fortschritt
 5. ✅ Gebetszeiten und Tag-Nacht-Zyklus
-6. Belohnungen, Sounds, Partikel, PWA, Feinschliff
+6. ✅ Belohnungen, Sounds, Partikel, PWA, Feinschliff
 
 ## Regeln
 - Gebete, Quran, Training: ein Tipp hakt ab; nochmal tippen → Karte mit Serie und „Rückgängig“
@@ -58,6 +58,26 @@ src/
 - Stimmung folgt den echten Zeiten: Nacht → Fajr-Dämmerung → Sonnenaufgang → Mittag → Asr → goldene Stunde
   → Maghrib-Sonnenuntergang → Abenddämmerung → Isha-Nacht (Sterne, Mond, leuchtende Fenster, Glühwürmchen)
 - Zum Ausprobieren: `?zeit=21:30` (feste Uhrzeit) oder `?zeitraffer=2` (ein Tag in 2 Minuten) an die URL hängen
+
+## Belohnungen (`src/game/Rewards.ts`)
+Rekorde von 7 / 30 / 100 Tagen schalten dauerhaft frei:
+- Gebete (Tage mit allen 5): Katze · Laternenkette · Goldene Kuppel
+- Quran: Vögel am Lichtturm · Goldene Weste · Leseteppich
+- Training: Stirnband · Umhang · Goldene Trophäe
+- Oase: Schmetterlinge · Enten · Granatapfelbaum
+
+## Audio (`src/audio/`)
+Lofi-Musik, Vögel (Tag), Grillen (Nacht), Brunnen (lauter in Wassernähe) und Effekte.
+Dateien in `public/audio/` (Namen siehe `public/audio/README.md`) werden automatisch genutzt;
+fehlen sie, erzeugt das Spiel eigene Klänge per WebAudio. 🔊 oben rechts schaltet alles stumm.
+
+## Installieren (PWA)
+Nach `npm run build` den Ordner `dist/` per HTTPS ausliefern (z.B. GitHub Pages, Netlify).
+Am Handy im Browser „Zum Startbildschirm hinzufügen“ – danach läuft das Dorf auch offline.
+
+## Einstellungen
+Ort & Gebetszeiten, Musik/Geräusche, optionale PIN-Sperre (nur Sichtschutz, Daten bleiben unverschlüsselt im Browser),
+Sichern/Wiederherstellen als JSON, alles zurücksetzen.
 
 ## Neue Gewohnheit / neuen Ort hinzufügen
 1. Eintrag in `src/data/habits.ts`

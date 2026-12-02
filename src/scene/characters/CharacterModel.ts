@@ -12,4 +12,12 @@ export interface CharacterModel {
   update(dt: number, speed: number): void;
   /** 0..1 – wie kräftig der Charakter ist (für den Trainingsplatz, Meilenstein 4). */
   setStrength?(value: number): void;
+  /** Freigeschaltete Kleidung (Belohnungen). */
+  setOutfit?(outfit: Outfit): void;
+}
+
+export interface Outfit {
+  headband: boolean;
+  vest: boolean;
+  cape: boolean;
 }

@@ -11,6 +11,7 @@ export class Hud {
   private areaTimer = 0;
   readonly interactButton: HTMLButtonElement;
   readonly settingsButton: HTMLButtonElement;
+  readonly muteButton: HTMLButtonElement;
   private nextPrayerEl: HTMLElement;
   /** Container oben links (Level + Tagesübersicht). */
   readonly topEl: HTMLElement;
@@ -37,6 +38,12 @@ export class Hud {
     this.settingsButton.setAttribute('aria-label', 'Einstellungen');
     this.settingsButton.textContent = '⚙';
     root.appendChild(this.settingsButton);
+
+    this.muteButton = document.createElement('button');
+    this.muteButton.className = 'settings-btn mute-btn';
+    this.muteButton.setAttribute('aria-label', 'Ton an/aus');
+    this.muteButton.textContent = '🔊';
+    root.appendChild(this.muteButton);
 
     this.interactButton = document.createElement('button');
     this.interactButton.className = 'interact-btn';
@@ -69,6 +76,10 @@ export class Hud {
     this.levelEl.textContent = String(level);
     this.levelEl.parentElement!.title = `Level ${level}`;
     this.xpFill.style.width = `${Math.round(Math.max(0, Math.min(1, xpFraction)) * 100)}%`;
+  }
+
+  setMuted(m: boolean): void {
+    this.muteButton.textContent = m ? '🔇' : '🔊';
   }
 
   /** Kleine Zeile: nächstes Gebet mit Uhrzeit und Countdown. */

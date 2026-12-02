@@ -17,10 +17,12 @@ export interface SaveData {
   best: Record<string, number>;
   /** Enthaltsamkeits-Gewohnheiten: Beginn der aktuellen Serie. */
   since: Record<string, DayKey>;
+  /** Belohnungen, deren Freischaltung schon angezeigt wurde. */
+  rewardsSeen: string[];
 }
 
 export function createEmptySave(today: DayKey): SaveData {
-  return { version: 1, createdDay: today, xp: 0, log: {}, best: {}, since: {} };
+  return { version: 1, createdDay: today, xp: 0, log: {}, best: {}, since: {}, rewardsSeen: [] };
 }
 
 /** Prüft und repariert geladene Daten defensiv (kaputte Einträge werden verworfen, nicht der ganze Spielstand). */
@@ -36,6 +38,7 @@ export function sanitizeSave(raw: unknown, today: DayKey): SaveData {
     log: {},
     best: {},
     since: {},
+    rewardsSeen: Array.isArray(r.rewardsSeen) ? r.rewardsSeen.filter((x) => typeof x === 'string') : [],
   };
   for (const [day, entries] of Object.entries(r.log ?? {})) {
     if (!isDayKey(day) || !entries || typeof entries !== 'object') continue;

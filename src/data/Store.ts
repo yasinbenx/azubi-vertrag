@@ -26,6 +26,19 @@ export class Store {
     this.write(this.key, JSON.stringify(data));
   }
 
+  /** Roh-JSON für die Sicherung. */
+  exportJson(data: SaveData): string {
+    return JSON.stringify({ app: 'habit-dorf', exportedAt: new Date().toISOString(), save: data }, null, 2);
+  }
+
+  /** Liest eine Sicherung; wirft bei ungültigem Inhalt. */
+  parseImport(text: string, today: DayKey): SaveData {
+    const raw = JSON.parse(text);
+    const save = raw?.app === 'habit-dorf' ? raw.save : raw;
+    if (!save || save.version !== 1) throw new Error('Keine gültige Sicherung');
+    return sanitizeSave(save, today);
+  }
+
   clear(): void {
     try {
       localStorage.removeItem(this.key);

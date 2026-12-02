@@ -6,12 +6,19 @@
     <meta name="theme-color" content="#1d2b4f" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Dorf" />
+    <meta name="description" content="Gemütliches 3D-Dorf, das gleichzeitig dein Habit Tracker ist." />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <title>Dorf der Gewohnheiten</title>
   </head>
   <body>
     <div id="app">
       <canvas id="scene"></canvas>
       <div id="ui"></div>
+      <div class="loading" id="loading"><div>🌙 Dorf<small>wird gebaut …</small></div></div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

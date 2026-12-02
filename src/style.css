@@ -200,3 +200,50 @@ body:not(.touch) .joy-zone { display: none; }
 .times { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 13px; padding: 4px 4px 0; }
 .times div { display: flex; justify-content: space-between; }
 .times span { color: rgba(43, 34, 56, 0.65); font-weight: 700; }
+
+/* Ton-Knopf neben Einstellungen */
+.mute-btn { right: calc(62px + var(--safe-right)); font-size: 19px; }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-row .pbtn { min-height: 40px; flex: 1; }
+.file-btn { display: inline-flex; align-items: center; justify-content: center; }
+
+/* Belohnungen */
+.rw-progress { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.rw-next { background: #f6eedf; border-radius: 12px; padding: 6px 10px; font-weight: 800; font-size: 14px; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
+.rw-next small { color: rgba(43, 34, 56, 0.6); font-weight: 700; }
+.rw-bar { grid-column: 1 / -1; height: 7px; border-radius: 5px; background: #e8dcc6; overflow: hidden; }
+.rw-bar div { height: 100%; background: linear-gradient(90deg, var(--turquoise), var(--gold)); }
+.rw-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.rw { background: #efe6d4; border-radius: 12px; padding: 8px 4px; text-align: center; opacity: 0.6; }
+.rw.ok { background: #fff1c9; opacity: 1; box-shadow: inset 0 0 0 2px var(--gold); }
+.rw-icon { font-size: 24px; }
+.rw-name { font-size: 12px; font-weight: 800; }
+.rw-days { font-size: 10px; color: rgba(43, 34, 56, 0.55); font-weight: 700; }
+
+/* PIN-Sperre */
+.pin-lock {
+  position: fixed; inset: 0; z-index: 50; display: none; place-items: center;
+  background: radial-gradient(circle at 50% 30%, #34497a, #1d2b4f 70%);
+}
+.pin-lock.open { display: grid; }
+.pin-card { width: min(86vw, 320px); text-align: center; color: var(--beige); }
+.pin-title { font-size: 30px; font-weight: 900; margin-bottom: 6px; }
+.pin-msg { min-height: 20px; font-weight: 700; opacity: 0.85; }
+.pin-dots { font-size: 26px; letter-spacing: 6px; margin: 14px 0; min-height: 34px; }
+.pin-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.pin-keys button {
+  height: 64px; border-radius: 50%; border: 2px solid rgba(243, 227, 198, 0.5); background: rgba(255, 249, 239, 0.1);
+  color: var(--beige); font: inherit; font-size: 24px; font-weight: 800; cursor: pointer;
+}
+.pin-keys button:active { background: rgba(255, 249, 239, 0.25); }
+.pin-keys .ok { background: var(--gold); color: var(--ink); border-color: var(--ink); }
+.pin-cancel { display: none; margin-top: 16px; background: none; border: none; color: var(--beige); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.pin-lock.cancellable .pin-cancel { display: inline-block; }
+
+/* Ladebildschirm */
+.loading {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: #1d2b4f; color: var(--beige);
+  font-size: 26px; font-weight: 900; transition: opacity 0.6s; pointer-events: none;
+}
+.loading small { display: block; font-size: 13px; font-weight: 700; opacity: 0.7; margin-top: 6px; text-align: center; }
+.loading.done { opacity: 0; }

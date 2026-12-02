@@ -18,6 +18,8 @@ export class HabitDialogs {
    * Gibt die Startzeit zurück, wenn es noch zu früh ist.
    */
   prayerGate: ((habitId: string) => Date | null) | null = null;
+  /** Öffnet die Belohnungsübersicht (vom Spiel gesetzt). */
+  openRewards: (() => void) | null = null;
 
   constructor(private tracker: HabitTracker, private panel: Panel, private hud: Hud) {}
 
@@ -135,7 +137,10 @@ export class HabitDialogs {
       title: 'Heute',
       html: `<p class="soft">Level ${lvl.level} · ${lvl.xpInLevel}/${lvl.xpNeeded} XP · Gebete ${prayersDone}/5</p>
         <ul class="habit-list">${HABITS.map(row).join('')}</ul>`,
-      buttons: [{ label: 'Schließen', kind: 'primary', onClick: () => this.panel.close() }],
+      buttons: [
+        { label: '🎁 Belohnungen', kind: 'ghost', onClick: () => this.openRewards?.() },
+        { label: 'Schließen', kind: 'primary', onClick: () => this.panel.close() },
+      ],
     });
   }
 }

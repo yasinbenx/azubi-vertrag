@@ -36,6 +36,10 @@ export interface Settings {
   /** Gebete erst ab Beginn ihrer Zeit abhakbar. */
   prayerTimeGate: boolean;
   music: boolean;
+  /** Umgebungsgeräusche und Effekte. */
+  sound: boolean;
+  /** SHA-256 der PIN (mit Salz) oder null = keine Sperre. */
+  pinHash: string | null;
   /** Begrüßung (Standortfrage) schon gezeigt. */
   onboarded: boolean;
 }
@@ -49,6 +53,8 @@ export function defaultSettings(): Settings {
     hanafi: false,
     prayerTimeGate: true,
     music: true,
+    sound: true,
+    pinHash: null,
     onboarded: false,
   };
 }
@@ -69,6 +75,8 @@ export function loadSettings(): Settings {
       hanafi: !!raw.hanafi,
       prayerTimeGate: raw.prayerTimeGate !== false,
       music: raw.music !== false,
+      sound: raw.sound !== false,
+      pinHash: typeof raw.pinHash === 'string' ? raw.pinHash : null,
       onboarded: !!raw.onboarded,
     };
   } catch {

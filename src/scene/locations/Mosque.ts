@@ -21,6 +21,7 @@ export class Mosque extends Location {
   readonly motes = new Motes(new THREE.Vector3(0, 0.5, -3), 9, 10, 80);
   private ring!: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private halo!: THREE.Sprite;
+  private dome!: THREE.Mesh;
   private allPrayers = false;
   private celebrate = 0;
 
@@ -78,6 +79,9 @@ export class Mosque extends Location {
     }
     const dome = onionDome(3.0, Palette.turquoise);
     dome.position.set(0, roofY + 1.45, hz);
+    dome.userData.dynamic = true; // Belohnung "Goldene Kuppel" tauscht das Material
+    addOutline(dome, 0.03);
+    this.dome = dome;
     r.add(dome);
     this.ring = new THREE.Mesh(new THREE.TorusGeometry(3.28, 0.09, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffffff }));
     this.ring.rotation.x = Math.PI / 2;
@@ -210,6 +214,10 @@ export class Mosque extends Location {
   setPrayerState(index: number, lit: boolean, dust: number): void {
     const l = this.lanterns[index];
     if (l) setLanternLit(l, lit, dust);
+  }
+
+  setGoldDome(on: boolean): void {
+    this.dome.material = on ? toon(Palette.gold, { emissive: 0x7a5410, emissiveIntensity: 0.35 }) : toon(Palette.turquoise);
   }
 
   /** Besonderer Effekt, wenn alle 5 Gebete des Tages erledigt sind. */

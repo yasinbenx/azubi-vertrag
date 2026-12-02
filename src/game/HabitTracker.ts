@@ -69,6 +69,11 @@ export class HabitTracker {
     return true;
   }
 
+  /** Kopie des Spielstands (für Sicherung). */
+  snapshot(): SaveData {
+    return JSON.parse(JSON.stringify(this.data));
+  }
+
   get xp(): number {
     return this.data.xp;
   }
@@ -187,6 +192,14 @@ export class HabitTracker {
   daysSinceDone(id: string): number | null {
     const last = this.lastDone(id);
     return last ? diffDays(last, this.today()) : null;
+  }
+
+  /** Merkt sich, dass eine Belohnung angekündigt wurde. Liefert true, wenn sie neu war. */
+  markRewardSeen(id: string): boolean {
+    if (this.data.rewardsSeen.includes(id)) return false;
+    this.data.rewardsSeen.push(id);
+    this.persist(this.data);
+    return true;
   }
 
   private lastDone(id: string): DayKey | null {

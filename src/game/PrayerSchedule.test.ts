@@ -9,6 +9,8 @@ const settings = (lat: number, lng: number): Settings => ({
   hanafi: false,
   prayerTimeGate: true,
   music: true,
+  sound: true,
+  pinHash: null,
   onboarded: true,
 });
 

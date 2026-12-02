@@ -3,9 +3,18 @@ import { CALC_METHODS, type Settings } from '../data/Settings';
 import { formatTime, type PrayerSchedule } from '../game/PrayerSchedule';
 import type { Panel } from './Panel';
 
+/** Aktionen, die über reine Einstellungen hinausgehen (vom Spiel bereitgestellt). */
+export interface SettingsActions {
+  setPin(): Promise<void>;
+  removePin(): Promise<void>;
+  exportData(): void;
+  importData(file: File): Promise<void>;
+  resetData(): void;
+}
+
 /**
  * Einstellungen: Standort (GPS oder Stadt), Berechnungsmethode, Asr-Rechtsschule,
- * Gebete erst ab ihrer Zeit. (Musik, PIN und Zurücksetzen folgen in Meilenstein 6.)
+ * Gebete erst ab ihrer Zeit, Musik/Geräusche, PIN-Sperre, Sicherung und Zurücksetzen.
  */
 export class SettingsPanel {
   constructor(
@@ -14,6 +23,7 @@ export class SettingsPanel {
     private apply: (s: Settings) => void,
     private schedule: PrayerSchedule,
     private toast: (t: string) => void,
+    private actions: SettingsActions,
   ) {}
 
   open(): void {
@@ -46,6 +56,29 @@ export class SettingsPanel {
         <div class="times">
           ${row('Fajr', t.fajr)}${row('Sonnenaufgang', t.sunrise)}${row('Dhuhr', t.dhuhr)}
           ${row('Asr', t.asr)}${row('Maghrib', t.maghrib)}${row('Isha', t.isha)}
+        </div>
+        <div class="setting-group">
+          <label class="setting-row toggle">🎵 Musik
+            <input type="checkbox" data-field="music" ${s.music ? 'checked' : ''}>
+          </label>
+          <label class="setting-row toggle">🐦 Geräusche &amp; Effekte
+            <input type="checkbox" data-field="sound" ${s.sound ? 'checked' : ''}>
+          </label>
+        </div>
+        <div class="setting-group">
+          <div class="setting-label">🔒 App-Sperre: <b>${s.pinHash ? 'PIN aktiv' : 'aus'}</b></div>
+          <div class="btn-row">
+            <button class="pbtn ghost" data-act="pin">${s.pinHash ? 'PIN ändern' : 'PIN festlegen'}</button>
+            ${s.pinHash ? '<button class="pbtn ghost" data-act="nopin">PIN entfernen</button>' : ''}
+          </div>
+        </div>
+        <div class="setting-group">
+          <div class="setting-label">💾 Daten (bleiben nur auf diesem Gerät)</div>
+          <div class="btn-row">
+            <button class="pbtn ghost" data-act="export">Sichern</button>
+            <label class="pbtn ghost file-btn">Wiederherstellen<input type="file" accept="application/json" data-act="import" hidden></label>
+          </div>
+          <button class="pbtn danger wide" data-act="reset">Alle Daten zurücksetzen</button>
         </div>`,
       buttons: [{ label: 'Fertig', kind: 'primary', onClick: () => this.panel.close() }],
     });
@@ -68,6 +101,38 @@ export class SettingsPanel {
     });
     body.querySelector<HTMLInputElement>('[data-field="gate"]')!.addEventListener('change', (e) => {
       this.update({ prayerTimeGate: (e.target as HTMLInputElement).checked });
+    });
+    body.querySelector<HTMLInputElement>('[data-field="music"]')!.addEventListener('change', (e) => {
+      this.update({ music: (e.target as HTMLInputElement).checked });
+    });
+    body.querySelector<HTMLInputElement>('[data-field="sound"]')!.addEventListener('change', (e) => {
+      this.update({ sound: (e.target as HTMLInputElement).checked });
+    });
+    body.querySelector('[data-act="pin"]')!.addEventListener('click', async () => {
+      await this.actions.setPin();
+      this.open();
+    });
+    body.querySelector('[data-act="nopin"]')?.addEventListener('click', async () => {
+      await this.actions.removePin();
+      this.open();
+    });
+    body.querySelector('[data-act="export"]')!.addEventListener('click', () => this.actions.exportData());
+    body.querySelector<HTMLInputElement>('[data-act="import"]')!.addEventListener('change', async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) await this.actions.importData(file);
+    });
+    body.querySelector('[data-act="reset"]')!.addEventListener('click', () => this.confirmReset());
+  }
+
+  private confirmReset(): void {
+    this.panel.open({
+      title: 'Wirklich alles zurücksetzen?',
+      html: `<p>Alle Serien, Rekorde, XP und Belohnungen werden gelöscht. Das kann nicht rückgängig gemacht werden.</p>
+        <p class="soft">Tipp: Vorher unter „Sichern“ eine Kopie speichern.</p>`,
+      buttons: [
+        { label: 'Ja, alles löschen', kind: 'danger', onClick: () => this.actions.resetData() },
+        { label: 'Abbrechen', kind: 'ghost', onClick: () => this.open() },
+      ],
     });
   }
 
