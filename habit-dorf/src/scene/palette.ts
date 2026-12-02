@@ -1,0 +1,21 @@
+/** Zentrale Farbpalette: Türkis, Gold, warmes Beige, Nachtblau (+ Pastell-Ergänzungen). */
+export const Palette = {
+  turquoise: 0x4fc3b8,
+  turquoiseDark: 0x2e8f8a,
+  gold: 0xf2c46d,
+  goldDeep: 0xd9a441,
+  beige: 0xf3e3c6,
+  sand: 0xe8cfa3,
+  terracotta: 0xe39b7b,
+  nightBlue: 0x1d2b4f,
+  nightBlueLight: 0x34497a,
+  grass: 0x9fd48f,
+  grassDark: 0x6fb07a,
+  leaf: 0x7cc49a,
+  trunk: 0xb98a5e,
+  skin: 0xf5cfae,
+  hair: 0x5b3b2e,
+  white: 0xfff9ef,
+  outline: 0x2b2238,
+  water: 0x8fdbe0,
+} as const;
