@@ -40,6 +40,11 @@ export class Panel {
     });
   }
 
+  /** Inhalt der offenen Karte (für eigene Event-Listener nach `open`). */
+  get body(): HTMLElement {
+    return this.bodyEl;
+  }
+
   get isOpen(): boolean {
     return this.el.classList.contains('open');
   }

@@ -18,6 +18,12 @@ import { HabitTracker } from '../game/HabitTracker';
 import { Store } from '../data/Store';
 import { dayKey } from '../data/dates';
 import { computeVisuals } from '../game/WorldProgress';
+import { loadSettings, saveSettings, type Settings } from '../data/Settings';
+import { formatCountdown, formatTime, PrayerSchedule, type PrayerName } from '../game/PrayerSchedule';
+import { DayNight, timeSourceFromUrl } from '../scene/DayNight';
+import { SkyBand } from '../scene/SkyBand';
+import { SettingsPanel } from '../ui/SettingsPanel';
+import { habitById } from '../data/habits';
 
 /** Verdrahtet Szene, Eingabe, Spiellogik und UI und betreibt die Render-Schleife. */
 export class Game {
@@ -38,6 +44,11 @@ export class Game {
   private panel: Panel;
   private todayBar: TodayBar;
   private dialogs: HabitDialogs;
+  private settings: Settings = loadSettings();
+  readonly schedule = new PrayerSchedule(this.settings);
+  readonly dayNight = new DayNight(this.schedule);
+  private skyBand: SkyBand;
+  private settingsPanel: SettingsPanel;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.world = new World(this.quality);
@@ -62,8 +73,27 @@ export class Game {
     this.tracker.onChange(() => this.syncFromTracker());
     this.syncFromTracker(true);
 
+    // --- Gebetszeiten & Tag-Nacht ---
+    const timeSource = timeSourceFromUrl();
+    if (timeSource) this.dayNight.now = timeSource;
+    this.skyBand = new SkyBand(uiRoot.parentElement!, uiRoot);
+    this.settingsPanel = new SettingsPanel(this.panel, () => this.settings, (s) => this.applySettings(s), this.schedule, (t) => this.hud.toast(t));
+    this.hud.settingsButton.addEventListener('click', () => this.settingsPanel.open());
+    this.hud.settingsButton.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.dialogs.prayerGate = (id) => {
+      if (!this.settings.prayerTimeGate) return null;
+      const now = new Date();
+      const start = this.schedule.startOf(id as PrayerName, now);
+      return start > now ? start : null;
+    };
+    this.updateNextPrayer();
+    if (!this.settings.onboarded) window.setTimeout(() => this.settingsPanel.openWelcome(), 900);
+
     // Tagesreset um Mitternacht (lokale Zeit): regelmäßig und beim Zurückkehren in die App prüfen
-    window.setInterval(() => this.tracker.tickDay(), 15_000);
+    window.setInterval(() => {
+      this.tracker.tickDay();
+      this.updateNextPrayer();
+    }, 15_000);
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) this.tracker.tickDay();
     });
@@ -112,7 +142,27 @@ export class Game {
 
   private updatePrompt(): void {
     const t = this.interactions.current;
-    this.hud.setPrompt(t ? `${t.label}${this.tracker.isDone(t.id) ? ' ✓' : ''}` : null);
+    if (!t) return this.hud.setPrompt(null);
+    let suffix = '';
+    if (this.tracker.isDone(t.id)) suffix = ' ✓';
+    else if (habitById(t.id).kind === 'prayer') suffix = ` · ${formatTime(this.schedule.startOf(t.id as PrayerName, new Date()))}`;
+    this.hud.setPrompt(`${t.label}${suffix}`);
+  }
+
+  private applySettings(s: Settings): void {
+    this.settings = s;
+    saveSettings(s);
+    this.schedule.update(s);
+    this.dayNight.invalidate();
+    this.updateNextPrayer();
+    this.updatePrompt();
+  }
+
+  private updateNextPrayer(): void {
+    const now = new Date();
+    const n = this.schedule.next(now);
+    const name = habitById(n.id).name;
+    this.hud.setNextPrayer(`🕌 ${name} ${formatTime(n.at)} · in ${formatCountdown(n.at.getTime() - now.getTime())}`);
   }
 
   private onResize = () => {
@@ -138,6 +188,12 @@ export class Game {
       if (!t) this.panel.close(); // weggelaufen → Karte schließen
     }
     if (enteredArea) this.hud.showBanner(enteredArea.name);
+
+    const env = this.dayNight.update();
+    this.world.applyEnv(env, this.dayNight.lightDir);
+    this.renderer.setExposure(env.exposure);
+    this.village.oasis.setNight(env.night);
+    this.skyBand.draw(env, this.dayNight.sunX, time);
 
     this.village.update(dt, time);
     if (Math.abs(this.strength - this.strengthTarget) > 0.001) {

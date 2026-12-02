@@ -4,6 +4,8 @@ import { Sky } from './Sky';
 import { toon } from './toon';
 import { mulberry32 } from '../core/random';
 import type { Quality } from '../core/device';
+import type { Env } from './DayNight';
+import { windowMaterial } from './architecture';
 
 /** Umgebung: Himmel, Licht, Wiese und ferne Dünen. Das Dorf selbst steckt in Village. */
 export class World {
@@ -47,6 +49,23 @@ export class World {
       d.rotation.y = rand() * Math.PI;
       s.add(d);
     }
+  }
+
+  private windowGlow = new THREE.Color(0xffb35a);
+
+  /** Übernimmt die Stimmung des Tag-Nacht-Zyklus. `lightDir` zeigt zur Sonne bzw. zum Mond. */
+  applyEnv(env: Env, lightDir: THREE.Vector3): void {
+    this.sky.uniforms.topColor.value.copy(env.skyTop);
+    this.sky.uniforms.horizonColor.value.copy(env.skyHorizon);
+    (this.scene.fog as THREE.Fog).color.copy(env.fog);
+    this.hemi.color.copy(env.hemiSky);
+    this.hemi.groundColor.copy(env.hemiGround);
+    this.hemi.intensity = env.hemiInt;
+    this.sun.color.copy(env.sunColor);
+    this.sun.intensity = env.sunInt;
+    this.sunOffset.copy(lightDir).multiplyScalar(25);
+    // Fenster und Bögen leuchten nachts warm
+    windowMaterial().emissive.copy(this.windowGlow).multiplyScalar(Math.max(0, env.night - 0.2) * 0.9);
   }
 
   /** Sonne + Schattenkamera folgen dem Spieler, damit die Schatten-Map scharf bleibt. */

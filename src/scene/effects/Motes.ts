@@ -16,6 +16,9 @@ export class Motes {
     private height: number,
     count = 70,
     color = 0xffd27a,
+    /** Steiggeschwindigkeit und seitliches Schweben (Glühwürmchen: langsam, viel Schweben). */
+    private rise = 1,
+    private wobble = 0.15,
   ) {
     this.positions = new Float32Array(count * 3);
     this.speeds = new Float32Array(count);
@@ -43,7 +46,7 @@ export class Motes {
     this.positions[i * 3] = this.center.x + Math.cos(a) * r;
     this.positions[i * 3 + 1] = this.center.y + y;
     this.positions[i * 3 + 2] = this.center.z + Math.sin(a) * r;
-    this.speeds[i] = 0.4 + Math.random() * 0.6;
+    this.speeds[i] = (0.4 + Math.random() * 0.6) * this.rise;
   }
 
   update(dt: number, time: number): void {
@@ -55,7 +58,8 @@ export class Motes {
     for (let i = 0; i < n; i++) {
       const iy = i * 3 + 1;
       this.positions[iy] += this.speeds[i] * dt;
-      this.positions[i * 3] += Math.sin(time + i) * 0.15 * dt;
+      this.positions[i * 3] += Math.sin(time + i) * this.wobble * dt;
+      this.positions[i * 3 + 2] += Math.cos(time * 0.8 + i * 1.7) * this.wobble * dt;
       if (this.positions[iy] > this.center.y + this.height) this.respawn(i);
     }
     (this.points.geometry.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;

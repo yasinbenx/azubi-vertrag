@@ -29,12 +29,16 @@ export function archShape(w: number, h: number, pointed = 0.18): THREE.Shape {
   return s;
 }
 
+/** Farbe des Inneren von Bögen/Fenstern. Dieses Material leuchtet nachts (siehe World.applyEnv). */
+export const WINDOW_COLOR = 0x2f3d6b;
+export const windowMaterial = () => toon(WINDOW_COLOR);
+
 /** Bogenöffnung (dunkles Innere + farbiger Rahmen), flach, zeigt nach +Z. */
 export function archOpening(
   w: number,
   h: number,
   frameColor: number = Palette.turquoise,
-  innerColor = 0x2f3d6b,
+  innerColor = WINDOW_COLOR,
   frame = 0.18,
 ): THREE.Group {
   const g = new THREE.Group();

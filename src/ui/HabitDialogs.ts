@@ -13,12 +13,20 @@ export class HabitDialogs {
   /** Wird nach erfolgreichem Abhaken aufgerufen (für Effekte, Sounds …). */
   onChecked: ((r: CheckResult) => void) | null = null;
 
+  /**
+   * Optional: prüft, ob ein Gebet schon abgehakt werden darf (Gebetszeit begonnen).
+   * Gibt die Startzeit zurück, wenn es noch zu früh ist.
+   */
+  prayerGate: ((habitId: string) => Date | null) | null = null;
+
   constructor(private tracker: HabitTracker, private panel: Panel, private hud: Hud) {}
 
   interact(habitId: string): void {
     const habit = habitById(habitId);
     if (habit.kind === 'abstinence') return this.openAbstinence(habit);
     if (this.tracker.isDone(habit.id)) return this.openDone(habit);
+    const startsAt = habit.kind === 'prayer' ? this.prayerGate?.(habit.id) : null;
+    if (startsAt) return this.openTooEarly(habit, startsAt);
     this.doCheck(habit);
   }
 
@@ -34,6 +42,18 @@ export class HabitDialogs {
       setTimeout(() => this.hud.showBanner(`Level ${r.levelAfter}!`), r.allPrayersBonus ? 2300 : 300);
     }
     this.onChecked?.(r);
+  }
+
+  private openTooEarly(habit: HabitDef, startsAt: Date): void {
+    const time = startsAt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    const min = Math.max(1, Math.round((startsAt.getTime() - Date.now()) / 60000));
+    const wait = min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`;
+    this.panel.open({
+      title: `${habit.name} – noch nicht`,
+      html: `<p>Die Zeit für <b>${habit.name}</b> beginnt heute um <b>${time}</b> (in ${wait}).</p>
+        <p class="soft">Die Laterne wartet auf dich. 🏮</p>`,
+      buttons: [{ label: 'Okay', kind: 'primary', onClick: () => this.panel.close() }],
+    });
   }
 
   private streakLine(habit: HabitDef): string {

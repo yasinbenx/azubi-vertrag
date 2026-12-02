@@ -10,6 +10,8 @@ export class Hud {
   private areaEl: HTMLElement;
   private areaTimer = 0;
   readonly interactButton: HTMLButtonElement;
+  readonly settingsButton: HTMLButtonElement;
+  private nextPrayerEl: HTMLElement;
   /** Container oben links (Level + Tagesübersicht). */
   readonly topEl: HTMLElement;
 
@@ -25,6 +27,16 @@ export class Hud {
     root.appendChild(top);
     this.levelEl = top.querySelector('.hud-level span')!;
     this.xpFill = top.querySelector('.hud-xp-fill')!;
+
+    this.nextPrayerEl = document.createElement('div');
+    this.nextPrayerEl.className = 'next-prayer';
+    top.appendChild(this.nextPrayerEl);
+
+    this.settingsButton = document.createElement('button');
+    this.settingsButton.className = 'settings-btn';
+    this.settingsButton.setAttribute('aria-label', 'Einstellungen');
+    this.settingsButton.textContent = '⚙';
+    root.appendChild(this.settingsButton);
 
     this.interactButton = document.createElement('button');
     this.interactButton.className = 'interact-btn';
@@ -57,6 +69,11 @@ export class Hud {
     this.levelEl.textContent = String(level);
     this.levelEl.parentElement!.title = `Level ${level}`;
     this.xpFill.style.width = `${Math.round(Math.max(0, Math.min(1, xpFraction)) * 100)}%`;
+  }
+
+  /** Kleine Zeile: nächstes Gebet mit Uhrzeit und Countdown. */
+  setNextPrayer(text: string): void {
+    this.nextPrayerEl.textContent = text;
   }
 
   /** Zeigt, was man am aktuellen Punkt tun kann (null = nichts in Reichweite). */

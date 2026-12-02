@@ -48,6 +48,10 @@ export class Renderer {
     this.bloomPass?.resolution.set(w * this.quality.bloomResolutionScale, h * this.quality.bloomResolutionScale);
   }
 
+  setExposure(v: number): void {
+    this.renderer.toneMappingExposure = v;
+  }
+
   setBloomStrength(v: number): void {
     if (this.bloomPass) this.bloomPass.strength = v;
   }

@@ -35,7 +35,7 @@ src/
 2. ✅ Dorf mit den 4 Orten
 3. ✅ Abhaken-Logik, localStorage, Tagesreset, Serien
 4. ✅ Weltveränderung durch Fortschritt
-5. Gebetszeiten und Tag-Nacht-Zyklus
+5. ✅ Gebetszeiten und Tag-Nacht-Zyklus
 6. Belohnungen, Sounds, Partikel, PWA, Feinschliff
 
 ## Regeln
@@ -51,6 +51,13 @@ src/
 - Oase: blüht mit der Serie auf; lange nicht gepflegt → Blumen hängen; nach Neubeginn bleibt ein Rest
 - Charakter: kräftiger mit jeder Trainingseinheit (Pausen nehmen nur wenig weg)
 - Denkmal der Rekorde: ein Stein pro Gewohnheit wächst mit dem Rekord; Verzierungen ab 7/30/100 Tagen
+
+## Gebetszeiten & Tag-Nacht
+- Gebetszeiten per [adhan](https://github.com/batoulapps/adhan-js), Ort per GPS (auf ~1 km gerundet, bleibt lokal) oder Stadtauswahl
+- Berechnungsmethode, Hanafi-Asr und „Gebete erst ab ihrer Zeit abhaken“ in den Einstellungen (⚙)
+- Stimmung folgt den echten Zeiten: Nacht → Fajr-Dämmerung → Sonnenaufgang → Mittag → Asr → goldene Stunde
+  → Maghrib-Sonnenuntergang → Abenddämmerung → Isha-Nacht (Sterne, Mond, leuchtende Fenster, Glühwürmchen)
+- Zum Ausprobieren: `?zeit=21:30` (feste Uhrzeit) oder `?zeitraffer=2` (ein Tag in 2 Minuten) an die URL hängen
 
 ## Neue Gewohnheit / neuen Ort hinzufügen
 1. Eintrag in `src/data/habits.ts`

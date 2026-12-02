@@ -5,6 +5,7 @@ import { addOutline, toon } from '../toon';
 import { box, cyl, mesh } from '../architecture';
 import { createPalm, createRock } from '../props';
 import { mulberry32 } from '../../core/random';
+import { Motes } from '../effects/Motes';
 
 /**
  * Oase: Teich, Palmen, Blumenbeete und ein Torbogen.
@@ -17,6 +18,8 @@ export class Oasis extends Location {
   private bloomTarget = 0;
   private wilt = 0;
   private wiltTarget = 0;
+  /** Glühwürmchen in der Nacht. */
+  private fireflies = new Motes(new THREE.Vector3(0, 0.2, 0), 6, 2.2, 36, 0xd9ff7a, 0.18, 0.6);
 
   constructor() {
     super('oasis', 'Oase', 0, 19.5, Math.PI, 7);
@@ -104,6 +107,7 @@ export class Oasis extends Location {
     for (const x of [-4.85, -3.55]) r.add(mesh(box(0.12, 0.5, 0.45), wood, x, 0.25, -0.4));
     this.addBoxCollider(-4.2, -0.4, 1.7, 0.6);
 
+    this.root.add(this.fireflies.points);
     this.addInteractable('oasis', 'Oase pflegen', 0, 3.3, 1.8, 1.6);
     this.setBloom(0.1, true);
   }
@@ -144,12 +148,18 @@ export class Oasis extends Location {
     if (instant) this.bloom = this.bloomTarget;
   }
 
+  /** Nachts tanzen Glühwürmchen (mehr, je voller die Oase blüht). */
+  setNight(night: number): void {
+    this.fireflies.target = night > 0.55 ? 0.5 + this.bloom * 0.5 : 0;
+  }
+
   /** 0 = frisch, 1 = Köpfe hängen (lange nicht gepflegt). */
   setWilt(level: number): void {
     this.wiltTarget = THREE.MathUtils.clamp(level, 0, 1);
   }
 
   update(dt: number, time: number): void {
+    this.fireflies.update(dt, time);
     this.bloom = THREE.MathUtils.damp(this.bloom, this.bloomTarget, 0.8, dt);
     this.wilt = THREE.MathUtils.damp(this.wilt, this.wiltTarget, 0.8, dt);
     const n = this.flowers.length;
